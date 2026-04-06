@@ -1,0 +1,43 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String  @id @default(cuid())
+  email        String  @unique
+  name         String
+  passwordHash String
+  isAdmin      Boolean @default(false)
+  avatarUrl    String?
+  active       Boolean @default(true)
+
+  kudosFrom    Kudos[] @relation("KudosFrom")
+  kudosTo      Kudos[] @relation("KudosTo")
+  hiddenKudos  Kudos[] @relation("KudosHiddenBy")
+  deletedKudos Kudos[] @relation("KudosDeletedBy")
+}
+
+model Kudos {
+  id              String    @id @default(cuid())
+  message         String
+  createdAt       DateTime  @default(now())
+  hiddenAt        DateTime?
+  hiddenByUserId  String?
+  deletedAt       DateTime?
+  deletedByUserId String?
+
+  fromUserId String
+  toUserId   String
+
+  fromUser  User  @relation("KudosFrom", fields: [fromUserId], references: [id])
+  toUser    User  @relation("KudosTo", fields: [toUserId], references: [id])
+  hiddenBy  User? @relation("KudosHiddenBy", fields: [hiddenByUserId], references: [id])
+  deletedBy User? @relation("KudosDeletedBy", fields: [deletedByUserId], references: [id])
+
+  @@index([createdAt(sort: Desc)])
+}
